@@ -109,12 +109,12 @@ export function stepCar(car, input, dt, track) {
   // to read in a still frame. Skid marks stay on the road behind.
   const slide = Math.hypot(sideX, sideY);
   car.drift = slide > 55 && speed > 90 ? Math.min(1, slide / 160) : Math.max(0, car.drift - dt * 3);
-  if (car.drift > 0.25 && car.smoke.length < 40) {
-    car.smoke.push({ x: car.x - fx * spec.length * 0.32, y: car.y - fy * spec.length * 0.32, life: 0.85, size: 7 + slide * 0.09 });
+  if (car.drift > 0.25 && car.smoke.length < 48) {
+    car.smoke.push({ x: car.x - fx * spec.length * 0.32, y: car.y - fy * spec.length * 0.32, life: 0.95, size: 10 + slide * 0.11 });
   }
   for (let i = car.smoke.length - 1; i >= 0; i -= 1) {
     car.smoke[i].life -= dt;
-    car.smoke[i].size += dt * 20;
+    car.smoke[i].size += dt * 27;
     if (car.smoke[i].life <= 0) car.smoke.splice(i, 1);
   }
   if (car.drift > 0.3 && onRoad) {

@@ -79,7 +79,7 @@ export const TRACKS = [
   {
     id: 'sunset',
     name: 'Sunset Bay',
-    blurb: 'Keyhole bay loop: long start straight, an S-bend, one tight hairpin.',
+    blurb: 'Keyhole loop · S-bend · hairpin',
     width: 124,
     points: [
       [260, 520], [480, 555], [740, 530], [960, 555], [1090, 430],
@@ -94,12 +94,15 @@ export const TRACKS = [
   {
     id: 'harbor',
     name: 'Harbor Hairpins',
-    blurb: 'Tight dockside folds. Brake early or visit the crates.',
+    blurb: 'Dusk folds · brake early',
+    dusk: true,
     width: 104,
+    // Same closed loop, listed from the top straight so the start
+    // line and grid sit on a straight instead of inside a fold.
     points: [
-      [220, 540], [430, 570], [560, 430], [430, 300], [580, 190],
-      [790, 230], [900, 360], [1060, 330], [1080, 170], [880, 110],
-      [640, 130], [380, 120], [210, 240], [300, 390],
+      [640, 130], [380, 120], [210, 240], [300, 390], [220, 540],
+      [430, 570], [560, 430], [430, 300], [580, 190], [790, 230],
+      [900, 360], [1060, 330], [1080, 170], [880, 110],
     ],
     ground: '#5b6b7a',
     groundAlt: '#526270',

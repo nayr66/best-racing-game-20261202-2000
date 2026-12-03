@@ -58,7 +58,7 @@ export function createRace(random, trackIndex, carIndex) {
     cars.forEach((car, i) => {
       const row = Math.floor(i / 2);
       const col = i % 2;
-      const s = -30 - row * 52;
+      const s = -34 - row * 80;
       const lateral = (col === 0 ? -1 : 1) * track.halfWidth * 0.42;
       const p = track.pointAt(s, lateral);
       car.x = p.x;
