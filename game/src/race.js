@@ -31,8 +31,10 @@ export function createRace(random, trackIndex, carIndex) {
   const track = buildTrack(TRACKS[trackIndex]);
   const playerSpec = CARS[carIndex];
   const cars = [makeCar(playerSpec, 'YOU', true)];
+  cars[0].number = 7;
   for (let i = 0; i < RACE.cars - 1; i += 1) {
     const car = makeCar(rivalSpec(i), RIVALS[i].name, false);
+    car.number = i + 1;
     car.mood = 0.97 + random() * 0.05;
     car.lane = (random() * 2 - 1) * track.halfWidth * 0.45;
     cars.push(car);
@@ -71,6 +73,7 @@ export function createRace(random, trackIndex, carIndex) {
       car.finished = false;
       car.finishTime = 0;
       car.smoke.length = 0;
+      car.marks.length = 0;
       car.hint = track.indexAt(s);
     });
     state.phase = 'lights';

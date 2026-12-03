@@ -13,8 +13,8 @@ export const SCREEN_TITLE = 'title';
 export const SCREEN_RACE = 'race';
 export const SCREEN_FINISH = 'finish';
 
-const VIEW_W = 980;
-const VIEW_H = 552;
+const VIEW_W = 900;
+const VIEW_H = 506;
 
 function formatTime(seconds, empty = '--:--.-') {
   if (!seconds) return empty;
@@ -27,8 +27,8 @@ export function createRenderer(canvas, random) {
   const context = canvas.getContext('2d');
   const view = { scale: 1, x: 0, y: 0 };
   const decor = [];
-  for (let i = 0; i < 90; i += 1) {
-    decor.push({ x: random() * FIELD.width, y: random() * FIELD.height, r: 6 + random() * 16, kind: Math.floor(random() * 3) });
+  for (let i = 0; i < 170; i += 1) {
+    decor.push({ x: random() * FIELD.width, y: random() * FIELD.height, r: 6 + random() * 16, kind: Math.floor(random() * 7), spin: random() * Math.PI * 2 });
   }
 
   function resize() {
@@ -68,22 +68,81 @@ export function createRenderer(canvas, random) {
     context.fillRect(-400, FIELD.height - 26, FIELD.width + 800, 426);
     context.fillStyle = def.sand;
     context.fillRect(-400, FIELD.height - 38, FIELD.width + 800, 12);
+    // Global clearance: no decoration may sit on or beside any part
+    // of the road, checked against every centreline sample.
+    const clearOfRoad = (x, y) => {
+      let min = Infinity;
+      for (let i = 0; i < track.samples.length; i += 2) {
+        const dx = track.samples[i][0] - x;
+        const dy = track.samples[i][1] - y;
+        const dd = dx * dx + dy * dy;
+        if (dd < min) min = dd;
+      }
+      return Math.sqrt(min) > track.halfWidth + 24;
+    };
     for (const d of decor) {
-      const near = track.nearest(d.x, d.y, track.indexAt(0));
-      if (near.distance < track.halfWidth + 30) continue;
+      if (!clearOfRoad(d.x, d.y)) continue;
       if (d.kind === 0) {
-        context.fillStyle = 'rgba(0,0,0,0.18)';
-        context.beginPath(); context.arc(d.x + 3, d.y + 4, d.r, 0, Math.PI * 2); context.fill();
+        // Round tree with a long sunset shadow.
+        context.fillStyle = 'rgba(0,0,0,0.2)';
+        context.beginPath(); context.arc(d.x + 7, d.y + 6, d.r, 0, Math.PI * 2); context.fill();
         context.fillStyle = '#2c7a3f';
         context.beginPath(); context.arc(d.x, d.y, d.r, 0, Math.PI * 2); context.fill();
+        context.fillStyle = '#3f9e4d';
+        context.beginPath(); context.arc(d.x - d.r * 0.25, d.y - d.r * 0.25, d.r * 0.55, 0, Math.PI * 2); context.fill();
       } else if (d.kind === 1) {
         context.fillStyle = '#8d99a6';
         context.beginPath(); context.arc(d.x, d.y, d.r * 0.55, 0, Math.PI * 2); context.fill();
-      } else {
+      } else if (d.kind === 2) {
+        // House: cream walls, terracotta roof.
+        context.fillStyle = 'rgba(0,0,0,0.18)';
+        context.fillRect(d.x - d.r * 0.7 + 4, d.y - d.r * 0.5 + 5, d.r * 1.4, d.r);
         context.fillStyle = '#f7e8b0';
         context.fillRect(d.x - d.r * 0.7, d.y - d.r * 0.5, d.r * 1.4, d.r);
         context.fillStyle = '#c65b3a';
-        context.fillRect(d.x - d.r * 0.7, d.y - d.r * 0.5, d.r * 1.4, 5);
+        context.fillRect(d.x - d.r * 0.7, d.y - d.r * 0.5, d.r * 1.4, 6);
+      } else if (d.kind === 3) {
+        // Palm: trunk dot and six fronds.
+        context.strokeStyle = '#2c7a3f';
+        context.lineWidth = 4;
+        context.lineCap = 'round';
+        for (let f = 0; f < 6; f += 1) {
+          const a = d.spin + (f * Math.PI) / 3;
+          context.beginPath();
+          context.moveTo(d.x, d.y);
+          context.lineTo(d.x + Math.cos(a) * d.r * 1.5, d.y + Math.sin(a) * d.r * 1.5);
+          context.stroke();
+        }
+        context.fillStyle = '#8a5a2b';
+        context.beginPath(); context.arc(d.x, d.y, 3.5, 0, Math.PI * 2); context.fill();
+      } else if (d.kind === 4) {
+        // Tire stack: three dark rings.
+        for (let t = 0; t < 3; t += 1) {
+          context.fillStyle = t === 1 ? '#e8442e' : '#232a31';
+          context.beginPath(); context.arc(d.x, d.y - t * 3, d.r * 0.5, 0, Math.PI * 2); context.fill();
+          context.fillStyle = '#101820';
+          context.beginPath(); context.arc(d.x, d.y - t * 3, d.r * 0.22, 0, Math.PI * 2); context.fill();
+        }
+      } else if (d.kind === 5) {
+        // Spectator tent: a bright triangle.
+        context.fillStyle = 'rgba(0,0,0,0.18)';
+        context.beginPath();
+        context.moveTo(d.x + 4, d.y - d.r * 0.8 + 4); context.lineTo(d.x + d.r + 4, d.y + d.r * 0.7 + 4); context.lineTo(d.x - d.r + 4, d.y + d.r * 0.7 + 4);
+        context.closePath(); context.fill();
+        context.fillStyle = '#ffb020';
+        context.beginPath();
+        context.moveTo(d.x, d.y - d.r * 0.8); context.lineTo(d.x + d.r, d.y + d.r * 0.7); context.lineTo(d.x - d.r, d.y + d.r * 0.7);
+        context.closePath(); context.fill();
+        context.fillStyle = '#e8442e';
+        context.beginPath();
+        context.moveTo(d.x, d.y - d.r * 0.8); context.lineTo(d.x + d.r * 0.45, d.y + d.r * 0.7); context.lineTo(d.x - d.r * 0.45, d.y + d.r * 0.7);
+        context.closePath(); context.fill();
+      } else {
+        // Bush cluster: three overlapping blobs.
+        context.fillStyle = '#357a41';
+        for (const [ox, oy] of [[0, 0], [d.r * 0.6, d.r * 0.3], [-d.r * 0.6, d.r * 0.3]]) {
+          context.beginPath(); context.arc(d.x + ox, d.y + oy, d.r * 0.55, 0, Math.PI * 2); context.fill();
+        }
       }
     }
   }
@@ -110,78 +169,183 @@ export function createRenderer(canvas, random) {
     strokeCentreline(track, track.def.width + 26, PALETTE.kerbWhite, [26, 26]);
     strokeCentreline(track, track.def.width, PALETTE.asphalt);
     strokeCentreline(track, 3, 'rgba(255,255,255,0.5)', [18, 22]);
-    // Start / finish: a checkered band across the road at s = 0.
+    // Start / finish: a wide checkered band across the road at s = 0,
+    // big enough to read as the finish line from any frame.
     const p = track.pointAt(0);
     const nx = -p.ty;
     const ny = p.tx;
     const half = track.halfWidth;
-    const cell = 11;
-    for (let row = 0; row < 2; row += 1) {
+    const cell = 13;
+    for (let row = 0; row < 3; row += 1) {
       for (let col = -Math.floor(half / cell); col < Math.floor(half / cell); col += 1) {
         context.fillStyle = (row + col) % 2 === 0 ? '#101820' : '#ffffff';
-        const cx = p.x + nx * col * cell + p.tx * (row - 0.5) * cell;
-        const cy = p.y + ny * col * cell + p.ty * (row - 0.5) * cell;
+        const cx = p.x + nx * col * cell + p.tx * (row - 1) * cell;
+        const cy = p.y + ny * col * cell + p.ty * (row - 1) * cell;
         context.fillRect(cx - cell / 2, cy - cell / 2, cell, cell);
       }
     }
-    // Start gantry: two posts and a banner the cars drive under.
+    // Start gantry just behind the line: two posts and a banner bar
+    // with the race name, so the start reads as a start.
+    const gp = track.pointAt(-18);
+    const gnx = -gp.ty;
+    const gny = gp.tx;
+    const gx1 = gp.x + gnx * (half + 14);
+    const gy1 = gp.y + gny * (half + 14);
+    const gx2 = gp.x - gnx * (half + 14);
+    const gy2 = gp.y - gny * (half + 14);
     context.fillStyle = '#101820';
-    context.fillRect(p.x + nx * (half + 8) - 4, p.y + ny * (half + 8) - 4, 8, 8);
-    context.fillRect(p.x - nx * (half + 8) - 4, p.y - ny * (half + 8) - 4, 8, 8);
+    context.fillRect(gx1 - 5, gy1 - 5, 10, 10);
+    context.fillRect(gx2 - 5, gy2 - 5, 10, 10);
+    context.strokeStyle = '#101820';
+    context.lineWidth = 10;
+    context.beginPath(); context.moveTo(gx1, gy1); context.lineTo(gx2, gy2); context.stroke();
+    context.save();
+    context.translate(gp.x, gp.y);
+    context.rotate(Math.atan2(gny, gnx));
+    context.fillStyle = '#ffb020';
+    context.fillRect(-75, -8, 150, 16);
+    text('SUNSET CIRCUIT GP', 0, 1, 12, '#101820', 'center', 800);
+    context.restore();
+    // Grandstand on the water side of the start straight: roof,
+    // benches and a crowd, clear of every part of the road.
+    const gs = track.pointAt(120, half + 58);
+    context.save();
+    context.translate(gs.x, gs.y);
+    context.rotate(Math.atan2(gs.ty, gs.tx));
+    context.fillStyle = 'rgba(0,0,0,0.2)';
+    context.fillRect(-82, -16, 168, 40);
+    context.fillStyle = '#e8eef4';
+    context.fillRect(-86, -20, 172, 44);
+    context.fillStyle = '#c65b3a';
+    context.fillRect(-86, -20, 172, 9);
+    const crowd = ['#e8442e', '#2e7de8', '#f2b21b', '#12b76a', '#7c4dff', '#f4f6f8'];
+    for (let row = 0; row < 3; row += 1) {
+      for (let seat = 0; seat < 16; seat += 1) {
+        context.fillStyle = crowd[(row * 16 + seat) % crowd.length];
+        context.beginPath();
+        context.arc(-76 + seat * 10, 0 + row * 8, 3, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    context.restore();
   }
 
-  function drawCarShape(car) {
+  function drawCarShape(car, label = true) {
     const spec = car.spec;
     const L = spec.length;
     const W = spec.width;
     context.save();
     context.translate(car.x, car.y);
     context.rotate(car.heading);
-    context.fillStyle = 'rgba(0,0,0,0.28)';
-    context.beginPath(); context.roundRect(-L / 2 + 2, -W / 2 + 3, L, W, 6); context.fill();
+    // Long sunset shadow, then the body.
+    context.fillStyle = 'rgba(0,0,0,0.3)';
+    context.beginPath(); context.roundRect(-L / 2 + 5, -W / 2 + 7, L, W, 7); context.fill();
+    // Wheels first so they peek out from under the body.
+    context.fillStyle = '#141a20';
+    const wy = W / 2 + 1;
+    const ww = spec.silhouette === 'buggy' ? 12 : 10;
+    const wh = spec.silhouette === 'buggy' ? 8 : 6;
+    for (const [wx, wyy] of [[L * 0.3, -wy], [L * 0.3, wy], [-L * 0.32, -wy], [-L * 0.32, wy]]) {
+      context.fillRect(wx - ww / 2, wyy - wh / 2, ww, wh);
+    }
     context.fillStyle = spec.body;
-    context.beginPath(); context.roundRect(-L / 2, -W / 2, L, W, 6); context.fill();
+    context.beginPath(); context.roundRect(-L / 2, -W / 2, L, W, 7); context.fill();
     context.fillStyle = spec.trim;
     if (spec.silhouette === 'coupe') {
-      context.beginPath(); context.roundRect(-L * 0.08, -W * 0.34, L * 0.34, W * 0.68, 5); context.fill();
-      context.fillRect(L * 0.3, -W * 0.4, L * 0.12, W * 0.8);
+      // Sleek coupe: glass cabin, racing stripe, rear wing.
+      context.fillRect(-L / 2, -W * 0.14, L, W * 0.28);
+      context.beginPath(); context.roundRect(-L * 0.06, -W * 0.36, L * 0.36, W * 0.72, 6); context.fill();
+      context.fillStyle = '#1d2733';
+      context.fillRect(-L * 0.52, -W * 0.52, L * 0.1, W * 1.04);
+      context.fillStyle = spec.trim;
+      context.fillRect(L * 0.34, -W * 0.38, L * 0.1, W * 0.76);
     } else if (spec.silhouette === 'truck') {
-      context.fillRect(L * 0.08, -W * 0.42, L * 0.3, W * 0.84);
-      context.fillStyle = 'rgba(0,0,0,0.22)';
-      context.fillRect(-L * 0.46, -W * 0.4, L * 0.48, W * 0.8);
+      // Pickup: cab up front, open bed with crates behind.
+      context.fillRect(L * 0.12, -W * 0.44, L * 0.32, W * 0.88);
+      context.fillStyle = 'rgba(0,0,0,0.28)';
+      context.fillRect(-L * 0.48, -W * 0.42, L * 0.52, W * 0.84);
+      context.fillStyle = '#c98f4e';
+      context.fillRect(-L * 0.44, -W * 0.3, L * 0.18, W * 0.6);
+      context.fillRect(-L * 0.22, -W * 0.3, L * 0.18, W * 0.6);
+      context.fillStyle = spec.trim;
+      context.fillRect(L * 0.46, -W * 0.4, L * 0.06, W * 0.8);
     } else {
-      context.beginPath(); context.arc(0, 0, W * 0.3, 0, Math.PI * 2); context.fill();
-      context.fillRect(-L * 0.5, -W * 0.55, L * 0.16, W * 1.1);
+      // Buggy: narrow body, roll cage, big rear wing.
+      context.fillStyle = spec.body;
+      context.beginPath(); context.roundRect(-L * 0.3, -W * 0.32, L * 0.72, W * 0.64, 6); context.fill();
+      context.fillStyle = spec.trim;
+      context.beginPath(); context.arc(L * 0.02, 0, W * 0.3, 0, Math.PI * 2); context.fill();
+      context.strokeStyle = '#1d2733';
+      context.lineWidth = 3;
+      context.beginPath(); context.arc(L * 0.02, 0, W * 0.42, 0, Math.PI * 2); context.stroke();
+      context.fillStyle = '#1d2733';
+      context.fillRect(-L * 0.52, -W * 0.58, L * 0.12, W * 1.16);
     }
-    context.fillStyle = '#141a20';
-    const wy = W / 2 - 2;
-    for (const [wx, wyy] of [[L * 0.3, -wy], [L * 0.3, wy], [-L * 0.32, -wy], [-L * 0.32, wy]]) {
-      context.fillRect(wx - 4, wyy - 3, 8, 6);
+    // Number roundel on the roof: told apart at a glance.
+    if (car.number) {
+      context.fillStyle = '#ffffff';
+      context.beginPath(); context.arc(-L * 0.02, 0, W * 0.3, 0, Math.PI * 2); context.fill();
+      context.fillStyle = '#101820';
+      context.font = `800 ${Math.round(W * 0.42)}px ${FONT}`;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(String(car.number), -L * 0.02, 1);
     }
     context.restore();
     if (car.isPlayer) {
-      context.strokeStyle = '#ffffff';
-      context.lineWidth = 2;
+      context.fillStyle = '#ffffff';
       context.beginPath();
-      context.moveTo(car.x - 7, car.y - spec.width - 14);
-      context.lineTo(car.x + 7, car.y - spec.width - 14);
-      context.lineTo(car.x, car.y - spec.width - 5);
+      context.moveTo(car.x - 9, car.y - spec.width - 20);
+      context.lineTo(car.x + 9, car.y - spec.width - 20);
+      context.lineTo(car.x, car.y - spec.width - 8);
       context.closePath();
-      context.stroke();
+      context.fill();
+    } else if (label && car.name) {
+      text(car.name, car.x, car.y - spec.width - 12, 12, 'rgba(255,255,255,0.85)', 'center', 700);
     }
   }
 
   function drawEffects(cars) {
+    // Skid marks first, under everything: the road remembers a drift.
+    for (const car of cars) {
+      context.fillStyle = 'rgba(16,20,26,0.35)';
+      for (const mark of car.marks) {
+        context.save();
+        context.translate(mark.x, mark.y);
+        context.rotate(mark.heading);
+        context.fillRect(-9, -car.spec.width * 0.3, 18, 3.4);
+        context.fillRect(-9, car.spec.width * 0.3 - 3.4, 18, 3.4);
+        context.restore();
+      }
+    }
     for (const car of cars) {
       for (const puff of car.smoke) {
         context.fillStyle = PALETTE.smoke;
         context.beginPath(); context.arc(puff.x, puff.y, puff.size, 0, Math.PI * 2); context.fill();
       }
+      const speed = carSpeed(car);
+      if (speed > 165) {
+        // Speed streaks trailing the car: motion you can see frozen.
+        const back = Math.atan2(car.vy, car.vx) + Math.PI;
+        const len = 26 + (speed - 165) * 0.35;
+        context.strokeStyle = 'rgba(255,255,255,0.4)';
+        context.lineWidth = 2.4;
+        context.lineCap = 'round';
+        for (const off of [-car.spec.width * 0.32, 0, car.spec.width * 0.32]) {
+          const px = car.x + Math.cos(back + Math.PI / 2) * off;
+          const py = car.y + Math.sin(back + Math.PI / 2) * off;
+          context.beginPath();
+          context.moveTo(px, py);
+          context.lineTo(px + Math.cos(back) * len, py + Math.sin(back) * len);
+          context.stroke();
+        }
+      }
       if (car.scrape > 0.3) {
         context.fillStyle = PALETTE.spark;
-        for (let i = 0; i < 4; i += 1) {
-          const a = car.heading + Math.PI + (i - 1.5) * 0.5;
-          context.fillRect(car.x + Math.cos(a) * 14 - 1.5, car.y + Math.sin(a) * 14 - 1.5, 3, 3);
+        for (let i = 0; i < 7; i += 1) {
+          const a = car.heading + Math.PI + (i - 3) * 0.42;
+          const dist = 16 + (i % 3) * 7;
+          context.fillRect(car.x + Math.cos(a) * dist - 2.5, car.y + Math.sin(a) * dist - 2.5, 5, 5);
         }
       }
     }
@@ -213,11 +377,22 @@ export function createRenderer(canvas, random) {
 
   function drawHud(state, place) {
     const player = state.player;
-    panel(16, 14, 252, 86);
+    panel(16, 14, 252, 104);
     text(`LAP ${player.lap}/${RACE.laps}`, 32, 40, 30, PALETTE.text);
     text(`POS ${place}/${RACE.cars}`, 32, 74, 24, PALETTE.accent);
+    text(`LAST ${formatTime(player.lastLap)}`, 32, 100, 16, PALETTE.textDim, 'left', 600);
     panel(VIEW_W / 2 - 110, 14, 220, 56);
     text(formatTime(state.time, '0:00.0'), VIEW_W / 2, 42, 30, PALETTE.text, 'center');
+    // Position tower: the whole field and the gaps, top right.
+    const leader = state.order[0];
+    panel(VIEW_W - 200, 14, 184, 30 + state.order.length * 24);
+    text('STANDINGS', VIEW_W - 184, 32, 14, PALETTE.textDim, 'left', 700);
+    state.order.forEach((car, i) => {
+      const y = 58 + i * 24;
+      const gap = leader === car ? 'LEADER' : `+${((leader.progress - car.progress) / 150).toFixed(1)}s`;
+      text(`${i + 1} ${car.name}`, VIEW_W - 184, y, 16, car.isPlayer ? PALETTE.accent : PALETTE.text, 'left', 700);
+      text(gap, VIEW_W - 30, y, 15, PALETTE.textDim, 'right', 600);
+    });
     const kmh = Math.round(carSpeed(player) * 0.62);
     panel(VIEW_W - 236, VIEW_H - 118, 220, 102);
     text(`${kmh}`, VIEW_W - 196, VIEW_H - 78, 56, PALETTE.text);
@@ -242,27 +417,41 @@ export function createRenderer(canvas, random) {
   }
 
   function drawTitle(state, best) {
-    panel(VIEW_W / 2 - 430, 36, 860, 300);
-    text('SUNSET CIRCUIT GP', VIEW_W / 2, 86, 52, PALETTE.text, 'center');
-    text('Six cars. Three laps. Brake early, drift the hairpin, take the bay.', VIEW_W / 2, 126, 20, PALETTE.textDim, 'center', 500);
+    panel(VIEW_W / 2 - 430, 30, 860, 336);
+    text('SUNSET CIRCUIT GP', VIEW_W / 2, 80, 52, PALETTE.text, 'center');
+    text('Six cars. Three laps. Brake early, drift the hairpin, take the bay.', VIEW_W / 2, 120, 20, PALETTE.textDim, 'center', 500);
     CARS.forEach((car, i) => {
       const x = VIEW_W / 2 - 400 + i * 272;
       const picked = state.carIndex === i;
       context.fillStyle = picked ? 'rgba(255,176,32,0.22)' : 'rgba(255,255,255,0.06)';
-      context.beginPath(); context.roundRect(x, 152, 256, 104, 12); context.fill();
+      context.beginPath(); context.roundRect(x, 144, 256, 140, 12); context.fill();
       if (picked) { context.strokeStyle = PALETTE.accent; context.lineWidth = 3; context.stroke(); }
-      const ghost = { x: x + 128, y: 192, heading: 0, spec: car, isPlayer: false };
-      drawCarShape(ghost);
-      text(car.name, x + 128, 228, 20, PALETTE.text, 'center');
-      text(`${Math.round(car.topSpeed * 0.62)} km/h · grip ${car.grip.toFixed(2)}`, x + 128, 248, 15, PALETTE.textDim, 'center', 500);
+      const big = { ...car, length: car.length * 1.5, width: car.width * 1.5 };
+      const ghost = { x: x + 128, y: 178, heading: 0, spec: big, isPlayer: false, number: 0 };
+      drawCarShape(ghost, false);
+      text(car.name, x + 128, 214, 20, PALETTE.text, 'center');
+      // Stat bars: the three cars play differently, shown not told.
+      const bars = [
+        ['SPD', car.topSpeed / 270],
+        ['ACC', car.accel / 230],
+        ['GRP', car.grip / 1.4],
+      ];
+      bars.forEach(([label, frac], b) => {
+        const by = 232 + b * 16;
+        text(label, x + 22, by, 12, PALETTE.textDim, 'left', 700);
+        context.fillStyle = 'rgba(255,255,255,0.16)';
+        context.fillRect(x + 56, by - 4, 150, 8);
+        context.fillStyle = picked ? PALETTE.accent : PALETTE.good;
+        context.fillRect(x + 56, by - 4, 150 * Math.min(1, frac), 8);
+      });
     });
     TRACKS.forEach((track, i) => {
       const x = VIEW_W / 2 - 400 + i * 412;
       const picked = state.trackIndex === i;
       context.fillStyle = picked ? 'rgba(255,176,32,0.22)' : 'rgba(255,255,255,0.06)';
-      context.beginPath(); context.roundRect(x, 272, 388, 48, 12); context.fill();
+      context.beginPath(); context.roundRect(x, 298, 388, 52, 12); context.fill();
       if (picked) { context.strokeStyle = PALETTE.accent; context.lineWidth = 3; context.stroke(); }
-      text(track.name, x + 194, 296, 20, PALETTE.text, 'center');
+      text(track.name, x + 194, 324, 20, PALETTE.text, 'center');
     });
     panel(VIEW_W / 2 - 430, VIEW_H - 108, 860, 72);
     text('WASD / arrows drive · SPACE handbrake · C car · T track · ENTER race', VIEW_W / 2, VIEW_H - 82, 19, PALETTE.text, 'center', 600);
@@ -271,7 +460,15 @@ export function createRenderer(canvas, random) {
 
   function drawFinish(state, place) {
     panel(VIEW_W / 2 - 320, 90, 640, 330);
-    text(place === 1 ? 'YOU WIN THE BAY!' : `FINISHED ${place}${place === 2 ? 'ND' : place === 3 ? 'RD' : 'TH'}`, VIEW_W / 2, 140, 40, PALETTE.accent, 'center');
+    // Checkered strip across the top of the standings panel.
+    const cell = 16;
+    for (let col = 0; col < 640 / cell; col += 1) {
+      for (let row = 0; row < 2; row += 1) {
+        context.fillStyle = (row + col) % 2 === 0 ? '#101820' : '#ffffff';
+        context.fillRect(VIEW_W / 2 - 320 + col * cell, 90 + row * cell, cell, cell);
+      }
+    }
+    text(place === 1 ? 'YOU WIN THE BAY!' : `FINISHED ${place}${place === 2 ? 'ND' : place === 3 ? 'RD' : 'TH'}`, VIEW_W / 2, 158, 40, PALETTE.accent, 'center');
     state.order.forEach((car, i) => {
       const y = 196 + i * 34;
       const label = car.finished ? formatTime(car.finishTime) : 'racing…';

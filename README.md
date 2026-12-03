@@ -5,12 +5,17 @@
 [![reward](https://make.fun/badge/best-racing-game-20261202-2000/nayr66/best-racing-game-20261202-2000/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
 
 Six cars, three laps, two circuits. Brake early for the hairpins,
-drift the tight ones with the handbrake, and keep five rivals behind
-you to the checkered line. The cars play differently: the Kestrel GT
-is balanced, the Mule Pickup grips hard but tops out early, and the
-Wasp Buggy is quickest in a straight line and slides everywhere. The
-circuits differ too: Sunset Bay flows through fast sweepers, while
-Harbor Hairpins folds back on itself and punishes late braking.
+drift the tight ones with the handbrake — the road keeps your skid
+marks — and keep five rivals behind you to the checkered line under
+the start gantry. The cars play differently and look it: the Kestrel
+GT coupe is balanced, the Mule Pickup grips hard but tops out early,
+and the Wasp Buggy is quickest in a straight line and slides
+everywhere; each rival carries its own number and name. The circuits
+differ too: Sunset Bay is a keyhole loop with a long start straight,
+an S-bend and one tight hairpin, while Harbor Hairpins folds back on
+itself and punishes late braking. Speed streaks, drift smoke and
+barrier sparks show the pace; the standings tower keeps the whole
+field and its gaps in sight.
 
 ## Play
 
@@ -32,5 +37,6 @@ and a minimap with every car on it.
 - `game/src/shots.js` — the deterministic screenshot scenes.
 - `main.ts` — hands the game in: copies `game/` and `screenshots/` to
   `/output` and writes the dossier with the vendored make.fun library.
-- `screenshots/` — four real frames: mid-race pack, title with car and
-  track picks, the start lights, and the finish standings.
+- `screenshots/` — four real frames: the pack crossing the line on
+  lap two, title with car stat bars and track picks, the start grid
+  under two red lights, and the finish standings.

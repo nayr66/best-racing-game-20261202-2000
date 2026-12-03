@@ -55,13 +55,24 @@ export function stageShot(name, race) {
     race.state.phase = 'finished';
     return { screen: SCREEN_FINISH, best: race.state.player.finishTime };
   }
-  // play: the cover. Second lap, at speed, rivals in frame.
+  // play: the cover. Second lap, at speed, the pack bunched around
+  // the player with something visibly happening — a drift, a scrape
+  // or a bend — so speed and rivalry read in one frozen frame.
+  let waited = 0;
   const ready = (st) => {
+    if (st.player.lap >= 2) waited += STEP;
     if (st.player.lap < 2 || st.phase !== 'racing') return false;
     const speed = Math.hypot(st.player.vx, st.player.vy);
-    if (speed < 138) return false;
-    const near = st.cars.filter((c) => !c.isPlayer && Math.abs(c.progress - st.player.progress) < 540);
-    return near.length >= 1;
+    if (speed < 132) return false;
+    const near = st.cars.filter((c) => !c.isPlayer && Math.abs(c.progress - st.player.progress) < 520);
+    const action = st.player.drift > 0.2
+      || st.cars.some((c) => c.scrape > 0.3)
+      || st.track.bendAhead(st.player.progress, 200) > 0.2
+      || speed > 175;
+    if (near.length >= 3 && action) return true;
+    if (waited > 12 && near.length >= 3) return true;
+    if (waited > 24 && near.length >= 2 && action) return true;
+    return waited > 40 && near.length >= 1;
   };
   playUntil(race, PLAY_LIMIT_SECONDS, ready);
   return { screen: SCREEN_RACE, best: 0 };

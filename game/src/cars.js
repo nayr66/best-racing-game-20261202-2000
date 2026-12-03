@@ -23,6 +23,7 @@ export function makeCar(spec, name, isPlayer) {
     drift: 0,
     scrape: 0,
     smoke: [],
+    marks: [],
     hint: 0,
     progress: 0,
     lap: 1,
@@ -104,16 +105,24 @@ export function stepCar(car, input, dt, track) {
     car.scrape = 1;
   }
 
-  // Drift smoke: spawned while sliding sideways at speed.
+  // Drift smoke: spawned while sliding sideways at speed, big enough
+  // to read in a still frame. Skid marks stay on the road behind.
   const slide = Math.hypot(sideX, sideY);
   car.drift = slide > 55 && speed > 90 ? Math.min(1, slide / 160) : Math.max(0, car.drift - dt * 3);
-  if (car.drift > 0.25 && car.smoke.length < 26) {
-    car.smoke.push({ x: car.x - fx * spec.length * 0.32, y: car.y - fy * spec.length * 0.32, life: 0.55, size: 5 + slide * 0.05 });
+  if (car.drift > 0.25 && car.smoke.length < 40) {
+    car.smoke.push({ x: car.x - fx * spec.length * 0.32, y: car.y - fy * spec.length * 0.32, life: 0.85, size: 7 + slide * 0.09 });
   }
   for (let i = car.smoke.length - 1; i >= 0; i -= 1) {
     car.smoke[i].life -= dt;
-    car.smoke[i].size += dt * 14;
+    car.smoke[i].size += dt * 20;
     if (car.smoke[i].life <= 0) car.smoke.splice(i, 1);
+  }
+  if (car.drift > 0.3 && onRoad) {
+    const last = car.marks[car.marks.length - 1];
+    if (!last || Math.hypot(car.x - last.x, car.y - last.y) > 7) {
+      car.marks.push({ x: car.x, y: car.y, heading: car.heading });
+      if (car.marks.length > 220) car.marks.shift();
+    }
   }
 
   // Progress along the lap, unwrapped so laps can be counted.
@@ -135,7 +144,7 @@ export function aiInput(car, track, rivals, playerProgress) {
   const speed = carSpeed(car);
   const look = 90 + speed * 0.85;
   const gap = playerProgress - car.progress;
-  const rubber = Math.max(0.94, Math.min(1.06, 1 + gap / 9000));
+  const rubber = Math.max(0.92, Math.min(1.08, 1 + gap / 7000));
   let lane = car.lane;
   for (const other of rivals) {
     if (other === car) continue;
